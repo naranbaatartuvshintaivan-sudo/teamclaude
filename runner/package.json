@@ -1,0 +1,10 @@
+{
+  "name": "teamclaude-runner",
+  "version": "0.1.0",
+  "description": "TeamClaude local runner — танд ирсэн task-ыг өөрийн Claude Code-оор гүйцэтгэнэ",
+  "type": "module",
+  "bin": { "teamclaude": "dist/index.js" },
+  "scripts": { "build": "tsc", "dev": "tsc --watch" },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "^5.7.0" }
+}
