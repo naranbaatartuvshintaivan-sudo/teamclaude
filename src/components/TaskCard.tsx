@@ -51,7 +51,11 @@ export function TaskCard({ task, report, assignee, isMine, isCeo }: { task: Task
               {report.links.map((l) => (
                 <a key={l} href={l} target="_blank" className="inline-flex items-center gap-1 text-xs text-accent"><ExternalLink className="size-3" />{l}</a>
               ))}
-              {report.cost_usd != null && <div className="text-[11px] text-muted">${Number(report.cost_usd).toFixed(3)}</div>}
+              {report.cost_usd != null && (
+                <div className="text-[11px] text-muted" title="Claude Code-ийн total_cost_usd: API-аар ажиллуулсан бол ийм үнэтэй байх байсан гэсэн тооцоо. Subscription-аар нэвтэрсэн бол мөнгө татахгүй, limit-ээс л хасагдана.">
+                  ≈ ${Number(report.cost_usd).toFixed(3)} API үнэлгээ
+                </div>
+              )}
             </div>
           )}
 
