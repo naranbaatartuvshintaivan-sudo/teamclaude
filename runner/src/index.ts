@@ -105,8 +105,8 @@ type ClaudeJson = { result?: string; total_cost_usd?: number; is_error?: boolean
 
 async function runClaude(cfg: Config, prompt: string, cwd: string) {
   const claudeArgs = has("yolo") ? ["--dangerously-skip-permissions"] : cfg.claudeArgs ?? DEFAULT_CLAUDE_ARGS;
-  // Model: --model flag > config.model > "sonnet" (default model credit шаардвал гацахгүйн тулд)
-  const model = flag("model") ?? cfg.model ?? "sonnet";
+  // Model: --model flag > config.model > бүтэн ID (alias-ыг env var өөр model руу чиглүүлж болдог тул)
+  const model = flag("model") ?? cfg.model ?? "claude-sonnet-5-5";
   const r = await exec("claude", ["-p", "--output-format", "json", "--model", model, ...claudeArgs], { cwd, input: prompt, stream: true });
   try {
     const json = JSON.parse(r.stdout) as ClaudeJson;
