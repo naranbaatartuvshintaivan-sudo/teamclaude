@@ -4,18 +4,54 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Logo";
 
+type Mode = "signin" | "signup" | "magic";
+
 export default function LoginPage() {
+  const supabase = createClient();
+  const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState("");
+  const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     // callback-аас ирсэн алдаа (?error=...) эсвэл hash (#error_description=...) харуулна
     const q = new URLSearchParams(window.location.search).get("error");
     const h = new URLSearchParams(window.location.hash.slice(1)).get("error_description");
     if (q || h) setError(q || h);
   }, []);
-  const supabase = createClient();
-  const redirectTo = typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined;
+
+  const redirectTo = () => `${window.location.origin}/auth/callback`;
+  // Session cookie-г server тал шууд уншихын тулд full reload хийнэ
+  const goIn = () => window.location.assign("/projects");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    try {
+      if (mode === "signin") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        goIn();
+      } else if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo() } });
+        if (error) throw error;
+        if (data.session) goIn();
+        else setInfo("📬 Баталгаажуулах мэйл илгээлээ. (Supabase дээр Confirm email унтраавал шууд нэвтэрнэ.)");
+      } else {
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
+        if (error) throw error;
+        setInfo(`📬 ${email} руу link илгээлээ. Link-ийг ЭНЭ browser дээр нээгээрэй.`);
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <main className="grid min-h-dvh place-items-center px-4">
@@ -25,30 +61,35 @@ export default function LoginPage() {
         <p className="mt-2 text-sm text-muted">Найзуудынхаа Claude-уудыг нэг баг болгоё.</p>
 
         {error && <p className="mt-6 rounded-xl bg-red-500/10 p-3 text-left text-sm text-red-600">⚠️ {error}</p>}
-        <div className="mt-8 space-y-3 text-left">
-          <button
-            className="btn-outline w-full py-2.5"
-            onClick={() => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } })}
-          >
+        {info && <p className="mt-6 rounded-xl bg-hover p-3 text-left text-sm">{info}</p>}
+
+        <div className="mt-6 flex gap-1 rounded-xl bg-hover p-1 text-sm">
+          {(["signin", "signup"] as Mode[]).map((m) => (
+            <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded-lg py-1.5 ${mode === m ? "bg-card shadow-sm" : "text-muted"}`}>
+              {m === "signin" ? "Нэвтрэх" : "Бүртгүүлэх"}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={submit} className="mt-4 space-y-2 text-left">
+          <input className="input" type="email" required autoComplete="email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          {mode !== "magic" && (
+            <input className="input" type="password" required minLength={6} autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              placeholder="Нууц үг (6+ тэмдэгт)" value={password} onChange={(e) => setPassword(e.target.value)} />
+          )}
+          <button disabled={busy} className="btn-primary w-full py-2.5">
+            {busy ? "…" : mode === "signin" ? "Нэвтрэх" : mode === "signup" ? "Бүртгүүлэх" : "Magic link илгээх"}
+          </button>
+        </form>
+
+        <div className="mt-4 flex flex-col gap-2 text-sm">
+          <button className="btn-outline w-full py-2.5"
+            onClick={() => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } })}>
             Google-ээр нэвтрэх
           </button>
-          <div className="py-1 text-center text-xs text-muted">эсвэл</div>
-          {sent ? (
-            <p className="rounded-xl bg-hover p-3 text-sm">📬 {email} руу нэвтрэх link илгээлээ.</p>
-          ) : (
-            <form
-              className="space-y-2"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } });
-                if (!error) setSent(true);
-                else setError(error.message);
-              }}
-            >
-              <input className="input" type="email" required placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <button className="btn-primary w-full py-2.5">Magic link илгээх</button>
-            </form>
-          )}
+          <button className="text-xs text-muted hover:text-fg" onClick={() => setMode(mode === "magic" ? "signin" : "magic")}>
+            {mode === "magic" ? "← Нууц үгээр нэвтрэх" : "Magic link-ээр нэвтрэх"}
+          </button>
         </div>
       </div>
     </main>
