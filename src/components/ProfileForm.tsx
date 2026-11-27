@@ -11,7 +11,8 @@ export function ProfileForm({ profile }: { profile?: Profile | null }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">Nickname (a-z, 0-9, _)</label>
-          <input name="nickname" required pattern="[a-z0-9_]{2,24}" defaultValue={profile?.nickname} className="input" placeholder="murun" />
+          <input name="nickname" required maxLength={24} defaultValue={profile?.nickname} className="input" placeholder="murun"
+            onChange={(e) => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); }} />
         </div>
         <div>
           <label className="label">Нэр</label>

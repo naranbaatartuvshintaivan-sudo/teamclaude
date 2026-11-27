@@ -21,9 +21,11 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 // ─────────── Profile ───────────
 export async function saveProfile(_prev: unknown, form: FormData) {
   const { supabase, user } = await requireUser();
+  const nickname = str(form, "nickname").toLowerCase().replace(/[^a-z0-9_]/g, "");
+  if (nickname.length < 2) return { error: "Nickname дор хаяж 2 тэмдэгт (a-z, 0-9, _) байх ёстой" };
   const row = {
     id: user.id,
-    nickname: str(form, "nickname").toLowerCase(),
+    nickname,
     display_name: str(form, "display_name") || null,
     bio: str(form, "bio") || null,
     github_username: str(form, "github_username") || null,
@@ -32,7 +34,10 @@ export async function saveProfile(_prev: unknown, form: FormData) {
     avatar_url: (user.user_metadata?.avatar_url as string | undefined) ?? null,
   };
   const { error } = await supabase.from("profiles").upsert(row);
-  if (error) return { error: error.code === "23505" ? "Энэ nickname аль хэдийн авагдсан" : error.message };
+  if (error) {
+    console.error("[saveProfile] алдаа:", error);
+    return { error: error.code === "23505" ? "Энэ nickname аль хэдийн авагдсан" : error.message };
+  }
   revalidatePath("/", "layout");
   redirect("/projects");
 }
