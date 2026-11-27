@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Logo";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    // callback-аас ирсэн алдаа (?error=...) эсвэл hash (#error_description=...) харуулна
+    const q = new URLSearchParams(window.location.search).get("error");
+    const h = new URLSearchParams(window.location.hash.slice(1)).get("error_description");
+    if (q || h) setError(q || h);
+  }, []);
   const supabase = createClient();
   const redirectTo = typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined;
 
@@ -17,6 +24,7 @@ export default function LoginPage() {
         <h1 className="mt-5 font-serif text-3xl">TeamClaude</h1>
         <p className="mt-2 text-sm text-muted">Найзуудынхаа Claude-уудыг нэг баг болгоё.</p>
 
+        {error && <p className="mt-6 rounded-xl bg-red-500/10 p-3 text-left text-sm text-red-600">⚠️ {error}</p>}
         <div className="mt-8 space-y-3 text-left">
           <button
             className="btn-outline w-full py-2.5"
@@ -34,7 +42,7 @@ export default function LoginPage() {
                 e.preventDefault();
                 const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } });
                 if (!error) setSent(true);
-                else alert(error.message);
+                else setError(error.message);
               }}
             >
               <input className="input" type="email" required placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
