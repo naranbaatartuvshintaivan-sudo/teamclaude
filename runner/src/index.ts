@@ -15,7 +15,8 @@ import { join } from "node:path";
 
 type Config = { url: string; key: string; workdir: string; claudeArgs?: string[] };
 
-const CONFIG_DIR = join(homedir(), ".teamclaude");
+// TEAMCLAUDE_HOME өөр folder заавал нэг компьютер дээр 2 дахь runner (өөр user) ажиллуулж болно
+const CONFIG_DIR = process.env.TEAMCLAUDE_HOME ?? join(homedir(), ".teamclaude");
 const CONFIG_PATH = join(CONFIG_DIR, "config.json");
 const IS_WIN = process.platform === "win32";
 
