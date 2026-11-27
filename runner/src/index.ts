@@ -166,7 +166,13 @@ async function runOnce(cfg: Config): Promise<boolean> {
     body: JSON.stringify({ output, cost_usd: cost, is_error: isError }),
   });
   if (res.ok) log(task.kind === "plan" ? `✅ Plan илгээгдлээ → ${res.created} task үүслээ` : "✅ Report илгээгдлээ");
-  else log(`⚠️ ${res.error ?? "Report блок олдсонгүй — failed гэж бүртгэгдлээ"}`);
+  else {
+    // Debug: Claude-ийн гаралтыг файлд хадгалаад эхний хэсгийг хэвлэнэ
+    const file = join(CONFIG_DIR, "last-output.txt");
+    writeFileSync(file, output);
+    log(`⚠️ ${res.error ?? "Report блок олдсонгүй — failed гэж бүртгэгдлээ"}`);
+    log(`   Claude гаралт (${file}):\n${output.slice(0, 600)}`);
+  }
   return true;
 }
 
