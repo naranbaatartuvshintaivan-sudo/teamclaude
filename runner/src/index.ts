@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-type Config = { url: string; key: string; workdir: string; claudeArgs?: string[] };
+type Config = { url: string; key: string; workdir: string; model?: string; claudeArgs?: string[] };
 
 // TEAMCLAUDE_HOME өөр folder заавал нэг компьютер дээр 2 дахь runner (өөр user) ажиллуулж болно
 const CONFIG_DIR = process.env.TEAMCLAUDE_HOME ?? join(homedir(), ".teamclaude");
@@ -105,7 +105,9 @@ type ClaudeJson = { result?: string; total_cost_usd?: number; is_error?: boolean
 
 async function runClaude(cfg: Config, prompt: string, cwd: string) {
   const claudeArgs = has("yolo") ? ["--dangerously-skip-permissions"] : cfg.claudeArgs ?? DEFAULT_CLAUDE_ARGS;
-  const r = await exec("claude", ["-p", "--output-format", "json", ...claudeArgs], { cwd, input: prompt, stream: true });
+  // Model: --model flag > config.model > "sonnet" (default model credit шаардвал гацахгүйн тулд)
+  const model = flag("model") ?? cfg.model ?? "sonnet";
+  const r = await exec("claude", ["-p", "--output-format", "json", "--model", model, ...claudeArgs], { cwd, input: prompt, stream: true });
   try {
     const json = JSON.parse(r.stdout) as ClaudeJson;
     return { output: json.result ?? r.stdout, cost: json.total_cost_usd ?? null, isError: !!json.is_error || r.code !== 0 };
@@ -208,7 +210,7 @@ if (!fn) {
 
   teamclaude login --url <app-url> --key <tc_live_...> [--workdir <dir>]
   teamclaude whoami
-  teamclaude run [--once] [--interval 15] [--yolo]`);
+  teamclaude run [--once] [--interval 15] [--model sonnet|opus|haiku] [--yolo]`);
   process.exit(cmd ? 1 : 0);
 }
 fn().catch((e) => { console.error("❌", e.message); process.exit(1); });

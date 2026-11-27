@@ -20,5 +20,5 @@ export function CeoMessage({ task, report, ceo, isMine }: { task: Task; report?:
       </div>
     );
   }
-  return <TaskCard task={task} assignee={ceo} isMine={isMine} isCeo={false} />;
+  return <TaskCard task={task} report={report} assignee={ceo} isMine={isMine} isCeo={false} />;
 }
