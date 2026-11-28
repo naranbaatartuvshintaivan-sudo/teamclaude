@@ -62,6 +62,15 @@ teamclaude run
 
 GitHub: project-ийн repo дээр бүх гишүүнийг collaborator болго. Push нь хүн бүрийн өөрийн git credential-аар явна.
 
+## Шинэ (v0.2)
+- Live log: runner `claude -p --output-format stream-json`-ийн алхам бүрийг `task_events` руу илгээж, project хуудсан дээр realtime харагдана.
+- Long-poll claim (25с) → task ирмэгц ≈2с дотор эхэлнэ.
+- Report-д `git diff` (өөрчлөгдсөн файлууд) болон зөвшөөрөл дутсан үйлдлүүд хавсрагдана.
+- Runner mode: `safe | standard | auto | full`. CEO planning нь read-only tool-тэй (хурдан).
+- Invite линк `/join/<code>` → бүртгүүлээд автоматаар нэгдэнэ.
+- Runner нэг файл: `curl -fsSLo teamclaude.mjs <app>/teamclaude.mjs` → `node teamclaude.mjs login … && node teamclaude.mjs run`. Шинэчлэх: `npm run build:runner`.
+- Migration: `supabase/migrations/0003_live.sql`-ийг SQL Editor дээр ажиллуул.
+
 ## Бүтэц
 ```
 supabase/migrations/0001_init.sql   schema + RLS + claim_next_task + maybe_schedule_planning

@@ -19,14 +19,17 @@ export async function middleware(request: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/auth");
+  // /join/<code> landing нь нэвтрээгүй хүнд ч харагдана (accept route өөрөө шалгана)
+  const isPublic = path.startsWith("/login") || path.startsWith("/auth") || path.startsWith("/join");
   if (!user && !isPublic) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const login = new URL("/login", request.url);
+    if (path !== "/" && path !== "/projects") login.searchParams.set("next", path);
+    return NextResponse.redirect(login);
   }
   return response;
 }
 
 export const config = {
   // Runner API нь Bearer API key-ээр явна → middleware-ээс хасна
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/runner|.*\\.(?:svg|png|jpg|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/runner|.*\\.(?:svg|png|jpg|ico|mjs|ps1)$).*)"],
 };

@@ -14,17 +14,28 @@ export default function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
     // callback-аас ирсэн алдаа (?error=...) эсвэл hash (#error_description=...) харуулна
     const q = new URLSearchParams(window.location.search).get("error");
     const h = new URLSearchParams(window.location.hash.slice(1)).get("error_description");
     if (q || h) setError(q || h);
+    // Invite линкээс ирсэн бол (?next=/join/abc/accept) нэвтэрсний дараа тийш нь буцаана
+    const n = new URLSearchParams(window.location.search).get("next");
+    if (n && n.startsWith("/") && !n.startsWith("//")) {
+      setNext(n);
+      if (/^\/join\/[a-zA-Z0-9]+\/accept$/.test(n)) {
+        setMode("signup");
+        // Шинэ хэрэглэгч эхлээд профайл үүсгэнэ → дараа нь энэ cookie-гоор урилгад буцна
+        document.cookie = `tc_next=${n}; path=/; max-age=3600; samesite=lax`;
+      }
+    }
   }, []);
 
-  const redirectTo = () => `${window.location.origin}/auth/callback`;
+  const redirectTo = () => `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
   // Session cookie-г server тал шууд уншихын тулд full reload хийнэ
-  const goIn = () => window.location.assign("/projects");
+  const goIn = () => window.location.assign(next ?? "/projects");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,6 +71,11 @@ export default function LoginPage() {
         <h1 className="mt-5 font-serif text-3xl">TeamClaude</h1>
         <p className="mt-2 text-sm text-muted">Найзуудынхаа Claude-уудыг нэг баг болгоё.</p>
 
+        {next?.startsWith("/join/") && (
+          <p className="mt-6 rounded-xl border border-accent/40 bg-accent/5 p-3 text-left text-sm">
+            👋 Чамайг баг руу урьсан байна. Бүртгүүлээд (эсвэл нэвтрээд) шууд нэгдэнэ.
+          </p>
+        )}
         {error && <p className="mt-6 rounded-xl bg-red-500/10 p-3 text-left text-sm text-red-600">⚠️ {error}</p>}
         {info && <p className="mt-6 rounded-xl bg-hover p-3 text-left text-sm">{info}</p>}
 

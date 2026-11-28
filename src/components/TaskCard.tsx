@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ChevronDown, ClipboardCopy, ClipboardPaste, ExternalLink, GitBranch, X } from "lucide-react";
+import { ChevronDown, ClipboardCopy, ClipboardPaste, ExternalLink, GitBranch, Lock, RotateCcw, ScrollText, X } from "lucide-react";
 import { Avatar } from "./Avatar";
+import { ChangesView } from "./ChangesView";
+import { Elapsed } from "./Elapsed";
+import { LiveLog } from "./LiveLog";
 import { StatusPill } from "./StatusPill";
-import { cancelTask, getTaskPrompt, submitManualOutput } from "@/app/actions";
+import { cancelTask, getTaskPrompt, retryTask, submitManualOutput } from "@/app/actions";
 import type { Profile, Report, Task } from "@/lib/types";
 
 const List = ({ title, items, tone }: { title: string; items: string[]; tone: string }) =>
@@ -17,6 +20,7 @@ const List = ({ title, items, tone }: { title: string; items: string[]; tone: st
 
 export function TaskCard({ task, report, assignee, isMine, isCeo }: { task: Task; report?: Report; assignee?: Profile; isMine: boolean; isCeo: boolean }) {
   const [open, setOpen] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const [paste, setPaste] = useState(false);
   const [output, setOutput] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -33,13 +37,21 @@ export function TaskCard({ task, report, assignee, isMine, isCeo }: { task: Task
             <StatusPill status={report?.status === "partial" ? "partial" : task.status} />
             {task.branch && <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted"><GitBranch className="size-3" />{task.branch}</span>}
             {report?.via === "manual" && <span className="text-[11px] text-muted">· manual</span>}
+            {task.status === "claimed" && task.claimed_at && <span className="text-[11px] text-muted">⏱ <Elapsed since={task.claimed_at} /></span>}
           </div>
           <div className="mt-0.5 font-medium">{task.title}</div>
 
           <button onClick={() => setOpen(!open)} className="mt-1 inline-flex items-center gap-1 text-xs text-muted hover:text-fg">
             <ChevronDown className={`size-3 transition ${open ? "rotate-180" : ""}`} /> CEO-ийн даалгавар
           </button>
+          {!active && (
+            <button onClick={() => setShowLog(!showLog)} className="mt-1 ml-3 inline-flex items-center gap-1 text-xs text-muted hover:text-fg">
+              <ScrollText className="size-3" /> Яаж ажилласан (log)
+            </button>
+          )}
           {open && <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-hover p-3 text-xs">{task.prompt}</pre>}
+          {task.status === "claimed" && <LiveLog taskId={task.id} live />}
+          {showLog && !active && <LiveLog taskId={task.id} live={false} />}
 
           {report && (
             <div className="mt-3 space-y-2 border-l-2 border-accent/40 pl-3 text-sm">
@@ -48,6 +60,14 @@ export function TaskCard({ task, report, assignee, isMine, isCeo }: { task: Task
               <List title="Дутуу" items={report.not_done} tone="text-amber-600" />
               <List title="Blockers" items={report.blockers} tone="text-red-500" />
               {report.help_needed && <p className="text-sm"><b className="text-accent">Тусламж:</b> {report.help_needed}</p>}
+              {report.changes && <ChangesView changes={report.changes} />}
+              {!!report.denied_tools?.length && (
+                <div className="rounded-xl bg-amber-500/10 p-2.5 text-xs">
+                  <div className="flex items-center gap-1 font-medium text-amber-600"><Lock className="size-3" /> Зөвшөөрөл дутсан үйлдлүүд</div>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono text-[11px]">{report.denied_tools.map((d, i) => <li key={i}>{d}</li>)}</ul>
+                  <p className="mt-1 text-muted">Runner-ийг <code>--mode auto</code> эсвэл <code>--mode full</code>-оор ажиллуулбал эдгээрийг хийж чадна.</p>
+                </div>
+              )}
               {report.links.map((l) => (
                 <a key={l} href={l} target="_blank" className="inline-flex items-center gap-1 text-xs text-accent"><ExternalLink className="size-3" />{l}</a>
               ))}
@@ -80,6 +100,14 @@ export function TaskCard({ task, report, assignee, isMine, isCeo }: { task: Task
                 </button>
               )}
             </div>
+          )}
+          {isCeo && (task.status === "failed" || task.status === "cancelled" || report?.status === "partial") && (
+            <button className="btn-ghost mt-2 py-1.5 text-xs text-muted" disabled={pending} onClick={() => start(async () => {
+              const r = await retryTask(task.id);
+              setMsg(r?.error ?? "Дахин queue-д орлоо ✅");
+            })}>
+              <RotateCcw className="size-3.5" /> Дахин оролдох
+            </button>
           )}
           {paste && (
             <div className="mt-2 space-y-2">

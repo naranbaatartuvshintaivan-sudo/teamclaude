@@ -63,6 +63,8 @@ export type Report = {
   links: string[];
   cost_usd: number | null;
   via: "runner" | "manual";
+  changes?: string | null; // git diff --stat + patch (runner v0.2+)
+  denied_tools?: string[];
   created_at: string;
 };
 
@@ -73,6 +75,14 @@ export type Memory = {
   kind: "fact" | "decision" | "note" | "goal";
   content: string;
   source: "human" | "ceo" | "worker";
+  created_at: string;
+};
+
+export type TaskEvent = {
+  id: number;
+  task_id: string;
+  kind: "status" | "text" | "tool" | "error" | "result";
+  content: string;
   created_at: string;
 };
 

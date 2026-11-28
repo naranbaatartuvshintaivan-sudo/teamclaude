@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ApiKeys } from "@/components/ApiKeys";
 import { ProfileForm } from "@/components/ProfileForm";
+import { SetupCommands } from "@/components/SetupCommands";
 import type { Profile } from "@/lib/types";
 
 export default async function SettingsPage() {
@@ -19,17 +20,23 @@ export default async function SettingsPage() {
         <p className="mt-1 mb-6 text-sm text-muted">
           Runner бол таны компьютер дээр ажиллах жижиг CLI. Танд ирсэн task-ыг аваад <b>таны өөрийн</b> Claude Code
           (<code>claude -p</code>)-оор гүйцэтгэж, report-ыг буцааж илгээнэ. Subscription хэзээ ч хуваалцагдахгүй.
+          <br />
+          🔑 Key = чиний нэр. Хэнд ч бүү өг — найз бүр өөрөө бүртгүүлээд өөрийн key-гээ энд үүсгэнэ.
         </p>
         <ApiKeys keys={keys ?? []} appUrl={appUrl} />
-        <div className="mt-6 rounded-xl bg-hover p-4 font-mono text-xs leading-6">
-          <div className="text-muted"># 1. Claude Code суулгаад өөрийн account-оор нэвтэр</div>
-          <div>npm i -g @anthropic-ai/claude-code && claude</div>
-          <div className="text-muted"># 2. Runner суулгах (repo-ийн runner/ folder)</div>
-          <div>cd runner &amp;&amp; npm i &amp;&amp; npm run build &amp;&amp; npm link</div>
-          <div className="text-muted"># 3. Runner холбох</div>
-          <div>teamclaude login --url {appUrl} --key tc_live_…</div>
-          <div className="text-muted"># 4. Task хүлээж эхлэх (Ctrl+C зогсооно)</div>
-          <div>teamclaude run</div>
+        <div className="mt-8 space-y-3 text-sm">
+          <h2 className="font-serif text-xl">Runner-ийг яаж асаах вэ</h2>
+          <p className="text-muted">
+            <b className="text-fg">0.</b> Claude Code суулгаад өөрийн account-оор нэвтэр (нэг удаа):{" "}
+            <code className="rounded bg-hover px-1.5 py-0.5 text-xs">npm i -g @anthropic-ai/claude-code</code> →{" "}
+            <code className="rounded bg-hover px-1.5 py-0.5 text-xs">claude</code>
+          </p>
+          <p className="text-muted"><b className="text-fg">1.</b> Дээр Generate дар — key-тэй бэлэн тушаал гарна. Эсвэл доорхыг өөрийн key-гээр:</p>
+          <SetupCommands appUrl={appUrl} />
+          <p className="text-xs text-muted">
+            Runner асаалттай байхад танд ирсэн task шууд (≈2 секундэд) эхэлж, project хуудсан дээр Claude-ийн алхам бүр live харагдана.
+            Claude Code-гүй бол task card дээрх <b>Prompt хуулах → Гаралт paste хийх</b> (manual mode)-оор оролцоно.
+          </p>
         </div>
       </section>
       <section>

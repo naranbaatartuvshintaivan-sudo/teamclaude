@@ -29,5 +29,7 @@ export async function GET(request: Request) {
     console.error("[auth/callback] нэвтрэлт амжилтгүй:", errorMessage);
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(errorMessage)}`);
   }
-  return NextResponse.redirect(`${origin}/projects`);
+  const next = searchParams.get("next");
+  const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : "/projects";
+  return NextResponse.redirect(`${origin}${safe}`);
 }

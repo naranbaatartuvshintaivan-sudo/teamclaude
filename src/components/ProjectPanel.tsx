@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Copy, Crown, Trash2 } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { addMemory, deleteMemory, setCeo, updateMember, updateProject } from "@/app/actions";
@@ -9,7 +9,7 @@ import type { Member, Memory, Profile, Project } from "@/lib/types";
 type Tab = "instructions" | "memory" | "team";
 
 export function ProjectPanel({ project, members, memories, me }: { project: Project; members: (Member & { profile: Profile })[]; memories: Memory[]; me: string }) {
-  const [tab, setTab] = useState<Tab>("instructions");
+  const [tab, setTab] = useState<Tab>(members.length <= 1 ? "team" : "instructions");
   const [pending, start] = useTransition();
   const isCeo = project.ceo_id === me || project.owner_id === me;
   const [instructions, setInstructions] = useState(project.instructions);
@@ -78,13 +78,7 @@ export function ProjectPanel({ project, members, memories, me }: { project: Proj
 
         {tab === "team" && (
           <>
-            <div className="rounded-xl border border-border bg-card p-3">
-              <div className="label">Invite code — найзууддаа өг</div>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 font-mono text-base tracking-widest">{project.invite_code}</code>
-                <button className="btn-ghost p-1.5" onClick={() => navigator.clipboard.writeText(project.invite_code)}><Copy className="size-4" /></button>
-              </div>
-            </div>
+            <InviteBox code={project.invite_code} />
             <ul className="space-y-2">
               {members.map((m) => (
                 <li key={m.user_id} className={`rounded-xl border border-border bg-card p-3 ${m.active ? "" : "opacity-60"}`}>
@@ -118,5 +112,28 @@ export function ProjectPanel({ project, members, memories, me }: { project: Proj
         )}
       </div>
     </aside>
+  );
+}
+
+/** Invite линк: найз дарахад бүртгүүлээд шууд нэгдэнэ */
+function InviteBox({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const link = `${origin}/join/${code}`;
+  const copy = async () => {
+    await navigator.clipboard.writeText(link);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div className="rounded-xl border border-accent/40 bg-accent/5 p-3">
+      <div className="label">Найзаа урих — энэ линкийг явуул</div>
+      <button onClick={copy} className="btn-primary mt-1 w-full justify-center py-2 text-xs">
+        <Copy className="size-3.5" /> {copied ? "Хуулагдлаа ✅" : "Invite линк хуулах"}
+      </button>
+      <div className="mt-2 truncate font-mono text-[11px] text-muted">{link}</div>
+      <div className="mt-1 text-[11px] text-muted">эсвэл код: <code className="tracking-widest">{code}</code></div>
+    </div>
   );
 }

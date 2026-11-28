@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,7 +40,9 @@ export async function saveProfile(_prev: unknown, form: FormData) {
     return { error: error.code === "23505" ? "Энэ nickname аль хэдийн авагдсан" : error.message };
   }
   revalidatePath("/", "layout");
-  redirect("/projects");
+  // Invite линкээр орж ирсэн бол профайл үүсгэсний дараа шууд project-д нэгдүүлнэ
+  const next = (await cookies()).get("tc_next")?.value;
+  redirect(next && /^\/join\/[a-zA-Z0-9]+\/accept$/.test(next) ? next : "/projects");
 }
 
 export async function signOut() {
@@ -156,6 +159,27 @@ export async function cancelTask(projectId: string, taskId: string) {
   await supabase.from("tasks").update({ status: "cancelled" }).eq("id", taskId);
   await createAdminClient().rpc("maybe_schedule_planning", { p: projectId });
   revalidatePath(`/projects/${projectId}`);
+}
+
+/** CEO: failed/partial/cancelled task-ыг ижил даалгавартайгаар дахин queue-д оруулна */
+export async function retryTask(taskId: string) {
+  const { supabase, user } = await requireUser();
+  const { data: t } = await supabase.from("tasks").select("*").eq("id", taskId).single<Task>();
+  if (!t) return { error: "Task олдсонгүй" };
+  const { error } = await supabase.from("tasks").insert({
+    project_id: t.project_id,
+    round: t.round,
+    kind: t.kind,
+    title: t.title.startsWith("↻ ") ? t.title : `↻ ${t.title}`,
+    prompt: t.prompt,
+    assignee_id: t.assignee_id,
+    branch: t.branch,
+    created_by: user.id,
+  });
+  if (error) return { error: error.message };
+  // Project completed байсан бол дахин active болгоно (эс бөгөөс runner авахгүй)
+  await supabase.from("projects").update({ status: "active" }).eq("id", t.project_id).eq("status", "completed");
+  revalidatePath(`/projects/${t.project_id}`);
 }
 
 // ─────────── API keys ───────────
