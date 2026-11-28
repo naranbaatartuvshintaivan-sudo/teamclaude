@@ -40,7 +40,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
             <ol className="mt-8 space-y-1.5 text-left text-xs text-muted">
               <li>1. Нэрээ бичээд «Нэгдэх» дар (нууц үг хэрэггүй)</li>
               <li>2. Автоматаар баг руу нэгдэнэ</li>
-              <li>3. Гарч ирэх 2 мөр тушаалаар Claude Code-оо холбоно</li>
+              <li>3. Гарч ирэх 4 мөр тушаалаар Claude Code-оо холбоно</li>
             </ol>
           </>
         ) : (

@@ -61,7 +61,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4">
                 <h3 className="font-medium">🎉 Багт нэгдлээ! Одоо компьютерээ холбо</h3>
                 <p className="mt-1 mb-3 text-sm text-muted">
-                  Claude Code-той бол доорх 3 мөрийг терминал дээр ажиллуул — CEO task оноомогц чиний компьютер дээр автоматаар эхэлнэ.
+                  Claude Code-той бол доорх 4 мөрийг терминал дээр ажиллуул — CEO task оноомогц чиний компьютер дээр автоматаар эхэлнэ.
                   Claude Code-гүй бол task card дээрх <b>Prompt хуулах</b>-аар manual оролцоно.
                 </p>
                 <SetupCommands appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ""} />

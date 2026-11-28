@@ -5,12 +5,14 @@ import { Check, Copy } from "lucide-react";
 
 type OS = "win" | "unix";
 
-/** Runner-ийг 3 мөрөөр суулгаж асаах тушаал (key-тэй бол бүрэн бэлэн) */
+/** Runner-ийг 4 мөрөөр суулгаж асаах тушаал (key-тэй бол бүрэн бэлэн) */
 export function SetupCommands({ appUrl, apiKey }: { appUrl: string; apiKey?: string }) {
   const [os, setOs] = useState<OS>("win");
   const [copied, setCopied] = useState(false);
   const curl = os === "win" ? "curl.exe" : "curl";
+  // Эхлээд тусдаа хавтас руу орно — C:\Windows\system32 дээр (Admin terminal) ажиллуулбал файл олдохгүй болдог
   const lines = [
+    os === "win" ? `mkdir -Force $HOME\\teamclaude | Out-Null; cd $HOME\\teamclaude` : `mkdir -p ~/teamclaude && cd ~/teamclaude`,
     `${curl} -fsSLo teamclaude.mjs ${appUrl}/teamclaude.mjs`,
     apiKey ? `node teamclaude.mjs login --url ${appUrl} --key ${apiKey}` : `node teamclaude.mjs login --url ${appUrl}`,
     `node teamclaude.mjs run`,
@@ -38,7 +40,7 @@ export function SetupCommands({ appUrl, apiKey }: { appUrl: string; apiKey?: str
       </div>
       <pre className="overflow-x-auto whitespace-pre font-mono text-xs leading-6">{text}</pre>
       <p className="mt-2 text-[11px] text-muted">
-        PowerShell дээр мөр бүрийг дараалан paste хий (<code>&amp;&amp;</code> хэрэглэхгүй). Нэг файл татна, өөр юу ч суулгахгүй.
+        PowerShell дээр мөр бүрийг дараалан paste хий (<code>&amp;&amp;</code> хэрэглэхгүй). Энгийн (Admin биш) PowerShell нээ. Дараа нь дахин асаахдаа эхний мөр + сүүлийн мөрийг л ажиллуулна.
         {!apiKey && " login хийхэд browser нээгдэнэ → \"Зөвшөөрөх\" дармагц холбогдоно (key хуулах шаардлагагүй)."}
         Илүү эрх: <code>node teamclaude.mjs run --mode auto</code>.
       </p>
