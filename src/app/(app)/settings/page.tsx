@@ -31,7 +31,7 @@ export default async function SettingsPage() {
             <code className="rounded bg-hover px-1.5 py-0.5 text-xs">npm i -g @anthropic-ai/claude-code</code> →{" "}
             <code className="rounded bg-hover px-1.5 py-0.5 text-xs">claude</code>
           </p>
-          <p className="text-muted"><b className="text-fg">1.</b> Дээр Generate дар — key-тэй бэлэн тушаал гарна. Эсвэл доорхыг өөрийн key-гээр:</p>
+          <p className="text-muted"><b className="text-fg">1.</b> Доорх 3 мөрийг ажиллуул. Login хийхэд browser нээгдэж <b>Зөвшөөрөх</b> товч гарна — key хуулах хэрэггүй. (Key-гээр холбох бол дээр Generate дар.)</p>
           <SetupCommands appUrl={appUrl} />
           <p className="text-xs text-muted">
             Runner асаалттай байхад танд ирсэн task шууд (≈2 секундэд) эхэлж, project хуудсан дээр Claude-ийн алхам бүр live харагдана.

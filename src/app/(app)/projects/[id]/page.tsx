@@ -6,14 +6,16 @@ import { Composer } from "@/components/Composer";
 import { ProjectPanel } from "@/components/ProjectPanel";
 import { RealtimeRefresh } from "@/components/RealtimeRefresh";
 import { TaskCard } from "@/components/TaskCard";
+import { SetupCommands } from "@/components/SetupCommands";
 import type { Member, Memory, Profile, Project, Report, Task } from "@/lib/types";
 
 type Item =
   | { type: "goal"; at: string; memory: Memory }
   | { type: "task"; at: string; task: Task };
 
-export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ joined?: string }> }) {
   const { id } = await params;
+  const { joined } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -55,6 +57,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl space-y-5 px-6 py-8">
+            {joined && (
+              <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4">
+                <h3 className="font-medium">🎉 Багт нэгдлээ! Одоо компьютерээ холбо</h3>
+                <p className="mt-1 mb-3 text-sm text-muted">
+                  Claude Code-той бол доорх 3 мөрийг терминал дээр ажиллуул — CEO task оноомогц чиний компьютер дээр автоматаар эхэлнэ.
+                  Claude Code-гүй бол task card дээрх <b>Prompt хуулах</b>-аар manual оролцоно.
+                </p>
+                <SetupCommands appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ""} />
+              </div>
+            )}
             {timeline.length === 0 && (
               <div className="py-16 text-center">
                 <h2 className="font-serif text-3xl">Юу бүтээх вэ?</h2>

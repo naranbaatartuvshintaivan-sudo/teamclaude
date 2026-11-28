@@ -2,7 +2,8 @@
 /**
  * TeamClaude runner (нэг файл, dependency байхгүй — Node 20+ л хэрэгтэй)
  *
- *   node teamclaude.mjs login --url https://teamclaude.vercel.app --key tc_live_xxx
+ *   node teamclaude.mjs login            ← browser нээгдэнэ, "Зөвшөөрөх" дарахад л холбогдоно
+ *   node teamclaude.mjs login --key tc_live_xxx [--url https://…]   ← key-гээр шууд
  *   node teamclaude.mjs run [--mode safe|standard|auto|full] [--model claude-sonnet-5-5] [--once]
  *   node teamclaude.mjs whoami
  *
@@ -12,9 +13,11 @@
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { createHash, randomBytes } from "node:crypto";
+import { homedir, hostname } from "node:os";
 import { join, relative, isAbsolute } from "node:path";
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
+const DEFAULT_URL = "https://teamclaude.vercel.app";
 // TEAMCLAUDE_HOME өөр folder заавал нэг компьютер дээр 2 дахь runner (өөр user) ажиллуулж болно
 const CONFIG_DIR = process.env.TEAMCLAUDE_HOME ?? join(homedir(), ".teamclaude");
 const CONFIG_PATH = join(CONFIG_DIR, "config.json");
@@ -60,7 +63,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const one = (s, n = 160) => s.replace(/\s+/g, " ").trim().slice(0, n);
 function loadConfig() {
     if (!existsSync(CONFIG_PATH)) {
-        console.error("❌ Эхлээд нэвтэр: node teamclaude.mjs login --url <app-url> --key <tc_live_...>");
+        console.error("❌ Эхлээд холбогд: node teamclaude.mjs login");
         process.exit(1);
     }
     return JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
@@ -322,13 +325,47 @@ async function checkVersion(cfg) {
     }
     return me;
 }
-async function login() {
-    const url = flag("url");
-    const key = flag("key");
-    if (!url || !key) {
-        console.error("Хэрэглээ: node teamclaude.mjs login --url https://teamclaude.vercel.app --key tc_live_...");
-        process.exit(1);
+/** Browser нээх (Windows: rundll32 нь URL доторх & тэмдэгтийг зөв дамжуулна) */
+function openBrowser(url) {
+    const [c, a] = IS_WIN ? ["rundll32", ["url.dll,FileProtocolHandler", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
+    try {
+        spawn(c, a, { stdio: "ignore", detached: true }).on("error", () => { }).unref();
     }
+    catch {
+        // browser нээгдэхгүй бол хэрэглэгч URL-ыг өөрөө нээнэ
+    }
+}
+/**
+ * Device login: key-г ЭНЭ компьютер дээр үүсгэнэ, server руу зөвхөн sha256 hash-ыг browser-оор дамжуулна.
+ * Хэрэглэгч сайт дээр "Зөвшөөрөх" дармагц тэр hash түүний account-д бүртгэгдэж, runner холбогдоно.
+ * Plain key сүлжээгээр хэзээ ч copy-paste хийгдэхгүй.
+ */
+async function deviceLogin(url) {
+    const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const key = `tc_live_${[...randomBytes(32)].map((b) => ALPHABET[b % ALPHABET.length]).join("")}`;
+    const hash = createHash("sha256").update(key).digest("hex");
+    const code = `${hash.slice(0, 4)}-${hash.slice(4, 8)}`.toUpperCase();
+    const name = hostname().slice(0, 40);
+    const link = `${url.replace(/\/$/, "")}/connect?h=${hash}&p=${key.slice(0, 14)}&n=${encodeURIComponent(name)}`;
+    console.log(`\n  🔗 Browser дээр энэ компьютерийг зөвшөөр:\n     ${link}\n\n  Шалгах код: ${code}  (сайт дээр яг ийм код харагдах ёстой)\n`);
+    openBrowser(link);
+    const cfg = { url, key, workdir: "" };
+    const deadline = Date.now() + 10 * 60_000;
+    while (Date.now() < deadline) {
+        await sleep(2000);
+        try {
+            await api(cfg, "/api/runner/me");
+            return key; // 200 → зөвшөөрөгдсөн
+        }
+        catch {
+            // 401 → хараахан зөвшөөрөөгүй
+        }
+    }
+    throw new Error("10 минутын дотор зөвшөөрсөнгүй. Дахин: node teamclaude.mjs login");
+}
+async function login() {
+    const url = flag("url") ?? DEFAULT_URL;
+    const key = flag("key") ?? (await deviceLogin(url));
     const cfg = { url, key, workdir: flag("workdir") ?? join(homedir(), "teamclaude-work") };
     const mode = flag("mode");
     if (mode)
@@ -423,7 +460,8 @@ if (has("version") || cmd === "version") {
 else if (!fn) {
     console.log(`teamclaude ${VERSION} — TeamClaude runner
 
-  node teamclaude.mjs login --url <app-url> --key <tc_live_...> [--mode standard] [--model claude-sonnet-5-5]
+  node teamclaude.mjs login                      browser дээр "Зөвшөөрөх" дарахад холбогдоно
+  node teamclaude.mjs login --key <tc_live_...>  key-гээр шууд  [--url ${DEFAULT_URL}] [--mode standard]
   node teamclaude.mjs run   [--mode safe|standard|auto|full] [--model <id>] [--once]
   node teamclaude.mjs whoami
 

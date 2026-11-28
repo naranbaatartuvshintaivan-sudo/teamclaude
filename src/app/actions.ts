@@ -194,6 +194,19 @@ export async function createApiKey(name: string) {
   return { key }; // Зөвхөн нэг удаа харуулна
 }
 
+/** Device login: runner өөрөө key үүсгээд hash-ыг нь /connect-оор илгээсэн → энэ account-д бүртгэнэ */
+export async function approveDevice(hash: string, prefix: string, name: string) {
+  const { supabase, user } = await requireUser();
+  if (!/^[0-9a-f]{64}$/.test(hash) || !/^tc_live_[A-Za-z0-9]{6}$/.test(prefix)) return { error: "Линк буруу" };
+  const { data: profile } = await supabase.from("profiles").select("id").eq("id", user.id).maybeSingle();
+  if (!profile) return { error: "Эхлээд профайлаа үүсгэ" };
+  const { error } = await createAdminClient()
+    .from("api_keys")
+    .insert({ user_id: user.id, name: (name || "runner").slice(0, 40), prefix, key_hash: hash });
+  if (error) return { error: error.code === "23505" ? "Энэ компьютер аль хэдийн холбогдсон" : error.message };
+  revalidatePath("/settings");
+}
+
 export async function revokeApiKey(id: string) {
   const { supabase } = await requireUser();
   await supabase.from("api_keys").update({ revoked_at: new Date().toISOString() }).eq("id", id);

@@ -23,7 +23,7 @@ export async function middleware(request: NextRequest) {
   const isPublic = path.startsWith("/login") || path.startsWith("/auth") || path.startsWith("/join");
   if (!user && !isPublic) {
     const login = new URL("/login", request.url);
-    if (path !== "/" && path !== "/projects") login.searchParams.set("next", path);
+    if (path !== "/" && path !== "/projects") login.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(login);
   }
   return response;

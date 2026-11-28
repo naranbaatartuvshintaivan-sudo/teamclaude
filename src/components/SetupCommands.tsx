@@ -12,7 +12,7 @@ export function SetupCommands({ appUrl, apiKey }: { appUrl: string; apiKey?: str
   const curl = os === "win" ? "curl.exe" : "curl";
   const lines = [
     `${curl} -fsSLo teamclaude.mjs ${appUrl}/teamclaude.mjs`,
-    `node teamclaude.mjs login --url ${appUrl} --key ${apiKey ?? "tc_live_…"}`,
+    apiKey ? `node teamclaude.mjs login --url ${appUrl} --key ${apiKey}` : `node teamclaude.mjs login --url ${appUrl}`,
     `node teamclaude.mjs run`,
   ];
   const text = lines.join("\n");
@@ -39,6 +39,7 @@ export function SetupCommands({ appUrl, apiKey }: { appUrl: string; apiKey?: str
       <pre className="overflow-x-auto whitespace-pre font-mono text-xs leading-6">{text}</pre>
       <p className="mt-2 text-[11px] text-muted">
         PowerShell дээр мөр бүрийг дараалан paste хий (<code>&amp;&amp;</code> хэрэглэхгүй). Нэг файл татна, өөр юу ч суулгахгүй.
+        {!apiKey && " login хийхэд browser нээгдэнэ → \"Зөвшөөрөх\" дармагц холбогдоно (key хуулах шаардлагагүй)."}
         Илүү эрх: <code>node teamclaude.mjs run --mode auto</code>.
       </p>
     </div>
