@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Logo } from "@/components/Logo";
+import { NameLogin } from "@/components/NameLogin";
 
 // Найз invite линк дээр дарахад харагдах landing. Нэвтэрсэн бол шууд нэгдүүлнэ.
 export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
@@ -34,16 +34,13 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
             <h1 className="mt-1 font-serif text-3xl">{project.name}</h1>
             {project.description && <p className="mt-2 text-sm text-muted">{project.description}</p>}
             <p className="mt-3 text-xs text-muted">{count ?? 0} гишүүн · CEO нь @{ceo}-ийн Claude</p>
-            <div className="mt-8 space-y-2">
-              <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-primary w-full justify-center py-2.5">
-                Бүртгүүлээд нэгдэх
-              </Link>
-              <p className="text-xs text-muted">Бүртгэлтэй бол мөн энэ товчоор нэвтэрнэ.</p>
+            <div className="mt-8">
+              <NameLogin next={next} code={code} cta="Нэгдэх" />
             </div>
             <ol className="mt-8 space-y-1.5 text-left text-xs text-muted">
-              <li>1. Бүртгүүлээд nickname, ашигладаг AI-гаа сонгоно</li>
+              <li>1. Нэрээ бичээд «Нэгдэх» дар (нууц үг хэрэггүй)</li>
               <li>2. Автоматаар баг руу нэгдэнэ</li>
-              <li>3. Settings → API key үүсгээд 3 мөр тушаалаар runner-оо асаана (Claude Code-гүй бол manual mode)</li>
+              <li>3. Гарч ирэх 2 мөр тушаалаар Claude Code-оо холбоно</li>
             </ol>
           </>
         ) : (
