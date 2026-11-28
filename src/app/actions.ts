@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { generateApiKey } from "@/lib/apikey";
 import { buildPrompt } from "@/lib/orchestrator";
 import { ingestOutput } from "@/lib/ingest";
+import { ensureProfile } from "@/lib/profile";
 import type { Task } from "@/lib/types";
 
 async function requireUser() {
@@ -198,8 +199,8 @@ export async function createApiKey(name: string) {
 export async function approveDevice(hash: string, prefix: string, name: string) {
   const { supabase, user } = await requireUser();
   if (!/^[0-9a-f]{64}$/.test(hash) || !/^tc_live_[A-Za-z0-9]{6}$/.test(prefix)) return { error: "Линк буруу" };
-  const { data: profile } = await supabase.from("profiles").select("id").eq("id", user.id).maybeSingle();
-  if (!profile) return { error: "Эхлээд профайлаа үүсгэ" };
+  const profile = await ensureProfile(supabase, user);
+  if (!profile) return { error: "Профайл үүсгэж чадсангүй" };
   const { error } = await createAdminClient()
     .from("api_keys")
     .insert({ user_id: user.id, name: (name || "runner").slice(0, 40), prefix, key_hash: hash });

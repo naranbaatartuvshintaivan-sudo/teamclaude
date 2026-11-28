@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ensureProfile } from "@/lib/profile";
 import { Logo } from "@/components/Logo";
 import { ConnectApprove } from "@/components/ConnectApprove";
 
@@ -12,7 +13,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/connect?h=${h}&p=${p}&n=${encodeURIComponent(n)}`)}`);
-  const { data: profile } = await supabase.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
+  const profile = await ensureProfile(supabase, user);
 
   const code = `${h.slice(0, 4)}-${h.slice(4, 8)}`.toUpperCase();
   const device = n.slice(0, 40) || "энэ компьютер";

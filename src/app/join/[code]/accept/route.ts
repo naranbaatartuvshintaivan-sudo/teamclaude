@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { ensureProfile } from "@/lib/profile";
 
 // GET /join/:code/accept — нэвтэрсэн + профайлтай бол project-д нэгдүүлээд project руу шилжүүлнэ
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -11,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
 
   if (!user) return NextResponse.redirect(`${origin}/login?next=${encodeURIComponent(self)}`);
 
-  const { data: profile } = await supabase.from("profiles").select("id").eq("id", user.id).maybeSingle();
+  const profile = await ensureProfile(supabase, user);
   if (!profile) {
     // Эхлээд профайл → saveProfile энэ cookie-г уншаад энд буцаана
     const res = NextResponse.redirect(`${origin}/onboarding`);
