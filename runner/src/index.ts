@@ -17,7 +17,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { homedir, hostname } from "node:os";
 import { join, relative, isAbsolute } from "node:path";
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const DEFAULT_URL = "https://teamclaude.vercel.app";
 
 type Mode = "safe" | "standard" | "auto" | "full";
@@ -449,11 +449,22 @@ async function run() {
 
   process.on("SIGINT", () => { log("👋 Зогсоолоо"); process.exit(0); });
 
+  // Idle үед (task ирэхгүй үед) ямар ч мөр хэвлэгдэхгүй тул "зогссон юм шиг" санагддаг —
+  // ~60с тутамд нэг амьд байгаагаа мэдэгдэх мөр хэвлэнэ.
+  let lastHeartbeat = Date.now();
   for (;;) {
     try {
       const r = await runOnce(cfg);
       if (has("once") && r === "worked") break;
       if (r === "idle") await sleep(Number(flag("interval") ?? 10) * 1000); // хуучин server (long-poll-гүй)
+      if (r === "idle" || r === "idle-fast") {
+        if (Date.now() - lastHeartbeat > 60_000) {
+          log("⏳ Хүлээж байна… (амьд, task ирмэгц эхэлнэ)");
+          lastHeartbeat = Date.now();
+        }
+      } else {
+        lastHeartbeat = Date.now();
+      }
     } catch (e) {
       log(`⚠️ ${(e as Error).message}`);
       await sleep(15_000);
